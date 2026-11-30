@@ -1,3 +1,7 @@
+locals {
+  acm_p256_algorithm = "EC_prime256v1"
+}
+
 # -----------------------------------------------------------------------------
 # Module: app-deployment-ecs
 #
@@ -224,11 +228,33 @@ resource "aws_acm_certificate" "wildcard" {
   domain_name               = var.domain
   subject_alternative_names = ["*.${var.domain}"]
   validation_method         = "DNS"
+  key_algorithm             = local.acm_p256_algorithm
   tags                      = merge(local.tags, { Name = "${local.name}-wildcard-cert" })
 
   lifecycle {
     create_before_destroy = true
   }
+}
+
+# The apex and wildcard share an ACM DNS validation record.
+locals {
+  wildcard_validation = one([
+    for option in aws_acm_certificate.wildcard.domain_validation_options : option
+    if option.domain_name == trimsuffix(var.domain, ".")
+  ])
+}
+
+resource "aws_route53_record" "cert_validation" {
+  zone_id = aws_route53_zone.main.zone_id
+  name    = local.wildcard_validation.resource_record_name
+  type    = local.wildcard_validation.resource_record_type
+  records = [local.wildcard_validation.resource_record_value]
+  ttl     = 60
+}
+
+resource "aws_acm_certificate_validation" "wildcard" {
+  certificate_arn         = aws_acm_certificate.wildcard.arn
+  validation_record_fqdns = [aws_route53_record.cert_validation.fqdn]
 }
 
 # =============================================================================
@@ -269,7 +295,7 @@ resource "aws_lb_listener" "https" {
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate.wildcard.arn
+  certificate_arn   = aws_acm_certificate_validation.wildcard.certificate_arn
 
   default_action {
     type             = "forward"

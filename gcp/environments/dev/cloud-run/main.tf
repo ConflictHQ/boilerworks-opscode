@@ -214,7 +214,14 @@ resource "google_compute_url_map" "default" {
   project         = var.project_id
 }
 
+moved {
+  from = google_compute_managed_ssl_certificate.default
+  to   = google_compute_managed_ssl_certificate.default[0]
+}
+
 resource "google_compute_managed_ssl_certificate" "default" {
+  count = var.ssl_certificate_name == "" ? 1 : 0
+
   name    = "${var.name}-ssl-cert"
   project = var.project_id
 
@@ -226,7 +233,7 @@ resource "google_compute_managed_ssl_certificate" "default" {
 resource "google_compute_target_https_proxy" "default" {
   name             = "${var.name}-https-proxy"
   url_map          = google_compute_url_map.default.id
-  ssl_certificates = [google_compute_managed_ssl_certificate.default.id]
+  ssl_certificates = var.ssl_certificate_name == "" ? google_compute_managed_ssl_certificate.default[*].id : ["projects/${var.project_id}/global/sslCertificates/${var.ssl_certificate_name}"]
   project          = var.project_id
 }
 

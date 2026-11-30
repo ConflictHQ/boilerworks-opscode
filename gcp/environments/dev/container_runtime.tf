@@ -14,6 +14,8 @@ module "cloud_run" {
   count  = var.enable_cloud_run ? 1 : 0
   source = "./cloud-run"
 
+  ssl_certificate_name = var.ssl_certificate_name
+
   name               = local.name
   env                = local.env
   region             = local.region
