@@ -22,7 +22,7 @@ module "ecs" {
   vpc_cidr           = local.vpc_cidr
   public_subnets     = module.vpc.public_subnets
   private_subnets    = module.vpc.private_subnets
-  certificate_arn    = aws_acm_certificate.wildcard.arn
+  certificate_arn    = aws_acm_certificate_validation.wildcard.certificate_arn
   route53_zone_id    = aws_route53_zone.main.zone_id
   domain             = local.domain
   sns_topic_arn      = aws_sns_topic.alerts.arn

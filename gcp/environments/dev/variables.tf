@@ -47,3 +47,14 @@ variable "redis_memory_size_gb" {
   type        = number
   default     = 1
 }
+
+variable "ssl_certificate_name" {
+  description = "Name of a global Compute Engine SSL certificate in this project, issued as ECDSA P-256 for the apex and wildcard domains. Leave empty to use Google-managed TLS. Provision and rotate supplied certificates separately."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.ssl_certificate_name == "" || can(regex("^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$", var.ssl_certificate_name))
+    error_message = "Supply a global Compute Engine SSL certificate name, or leave it empty."
+  }
+}
